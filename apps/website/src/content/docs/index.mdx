@@ -1,0 +1,61 @@
+---
+title: iso-error
+description: Errors that survive serialization between a server and a client.
+template: splash
+hero:
+  tagline: Turn an error into JSON on one side, and get an error back on the other, with its name, fields and causes.
+  actions:
+    - text: API reference
+      link: /iso-error/reference/
+      icon: right-arrow
+    - text: What crosses the wire
+      link: /iso-error/serialization/
+      icon: document
+      variant: minimal
+---
+
+## What it does
+
+`JSON.stringify` turns an `Error` into `{}`, because `message` and `stack` are not enumerable.
+`IsoError.serialize` keeps the name, the message, the cause chain and the enumerable fields, and `IsoError.deserialize` builds an error from that text.
+
+```ts
+import { IsoError } from 'iso-error'
+
+const failed = new Error('query failed', { cause: new Error('connection refused') })
+
+console.log(JSON.stringify(failed)) // => '{}'
+console.log(IsoError.serialize(failed)) // => '{"name":"Error","message":"query failed","cause":{"name":"Error","message":"connection refused"}}'
+
+const received = IsoError.deserialize(IsoError.serialize(failed))
+
+console.log(received instanceof Error) // => true
+console.log(IsoError.trace(received)) // => 'Error: query failed\n  Error: connection refused'
+```
+
+## Do you need it?
+
+It helps when an error is thrown on one side of a boundary (a server, a worker, a child process) and handled on the other, and both sides are JavaScript.
+
+It is the wrong tool when:
+
+- The other side must see your own classes without you registering anything. A custom class arrives as an `IsoError` with the same `name`, unless a [plugin](/iso-error/reference/#isoerroraddplugin) restores it.
+- The error carries values that JSON cannot hold, such as a `Map` or a `BigInt`.
+- The error holds fields that the receiver must not see. All enumerable fields are sent. Read [what crosses the wire](/iso-error/serialization/) first.
+
+## Install
+
+```sh
+npm install iso-error
+```
+
+The package ships ES module and CommonJS builds with type declarations. It has no runtime dependencies and declares Node.js 20 or later.
+
+## Packages in this repository
+
+| Package | What it adds |
+| --- | --- |
+| `iso-error` | `IsoError`, `ModuleError` and the serializer. See the [API reference](/iso-error/reference/). |
+| [`iso-error-web`](/iso-error/iso-error-web/) | A class for each HTTP error and redirect status, and a plugin that restores them. |
+| [`google-cloud-api`](/iso-error/google-cloud-api/) | Error classes for the codes of `google.rpc.Status`. |
+| [`iso-error-google-cloud-api`](/iso-error/iso-error-google-cloud-api/) | A plugin that sends those errors as `google.rpc.Status`. |

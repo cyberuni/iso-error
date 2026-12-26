@@ -2,7 +2,7 @@
 	"name": "iso-error",
 	"version": "7.0.1",
 	"description": "An isomorphic error library",
-	"homepage": "https://github.com/cyberuni/iso-error/tree/main/packages/iso-error",
+	"homepage": "https://cyberuni.github.io/iso-error/",
 	"bugs": {
 		"url": "https://github.com/cyberuni/iso-error/issues"
 	},
