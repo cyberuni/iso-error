@@ -28,6 +28,11 @@ function defineStack(target: Record<string, any>, value: string | undefined) {
 }
 //#endregion
 
+// `Object.assign()` treats an own `__proto__` key as the prototype to use.
+function dropProtoKey(key: string, value: unknown) {
+	return key === '__proto__' ? undefined : value
+}
+
 export type IsoErrorPlugin = {
 	/**
 	 * Deserialize an `Error` from `Serializable`
@@ -60,6 +65,7 @@ export class SerializableConverter {
 	private fromSerializableImpl<E extends IsoError.ErrorWithCause>(json: Record<string | number, any>): E {
 		if (json['name'] === 'AggregateError') {
 			const { message, errors, ...rest } = json as unknown as { message: string; errors: any[] }
+			delete (rest as Record<string, any>)['__proto__']
 			// @ts-expect-error
 			// istanbul ignore next
 			if (global.AggregateError) {
@@ -73,6 +79,7 @@ export class SerializableConverter {
 		}
 
 		const { message, cause, ...rest } = json
+		delete rest['__proto__']
 		const causeError = cause ? this.deserializeError(cause as Error) : undefined
 
 		if (json['name'] === 'Error') {
@@ -150,6 +157,7 @@ export class IsoError extends Error {
 		props: P
 	): IsoError & Pick<P, Exclude<keyof P, 'cause' | 'message'>> {
 		const { message, cause, ...rest } = props
+		delete (rest as Record<string, any>)['__proto__']
 		const err = new IsoError(message, { cause, ssf: IsoError.create })
 		return Object.assign(err, rest)
 	}
@@ -171,7 +179,7 @@ export class IsoError extends Error {
 	 * @param text Json representation of a IsoError
 	 */
 	static parse<E extends IsoError.ErrorWithCause = IsoError.ErrorWithCause>(text: string): E {
-		const json = JSON.parse(text) as Record<string | number, any>
+		const json = JSON.parse(text, dropProtoKey) as Record<string | number, any>
 		return this.converter.fromSerializable(json, { ssf: IsoError.parse })
 	}
 
@@ -180,7 +188,7 @@ export class IsoError extends Error {
 	 * @param text Json representation of a IsoError
 	 */
 	static deserialize<E extends IsoError.ErrorWithCause = IsoError.ErrorWithCause>(text: string): E {
-		const json = JSON.parse(text) as Record<string | number, any>
+		const json = JSON.parse(text, dropProtoKey) as Record<string | number, any>
 		return this.converter.fromSerializable(json, { ssf: IsoError.deserialize })
 	}
 
