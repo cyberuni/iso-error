@@ -4,8 +4,10 @@
 	"files": {
 		"includes": [
 			"!**/.turbo",
+			"!**/.astro",
 			"!**/cjs",
 			"!**/coverage",
+			"!**/dist",
 			"!**/esm",
 			"!**/node_modules",
 			"!**/CHANGELOG.md",
