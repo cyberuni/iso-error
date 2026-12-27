@@ -494,3 +494,69 @@ describe('IsoError.addPlugin()', () => {
 		expect(actual.message).toBe('no secret')
 	})
 })
+
+describe('a `__proto__` key in the data', () => {
+	const key = '"__proto__":{"isAdmin":true}'
+
+	function assertClean(actual: any) {
+		expect(actual).toBeInstanceOf(Error)
+		expect(actual.isAdmin).toBeUndefined()
+	}
+
+	// an own `__proto__` key would take effect on the next copy of the object
+	function assertNoKey(actual: any) {
+		expect(Object.hasOwn(actual, '__proto__')).toBe(false)
+		expect((Object.assign({}, actual) as any).isAdmin).toBeUndefined()
+	}
+
+	for (const method of ['deserialize', 'parse'] as const) {
+		describe(`IsoError.${method}()`, () => {
+			for (const name of ['IsoError', 'Error', 'AggregateError']) {
+				test(`on ${name}`, () => {
+					assertClean(IsoError[method](`{"name":"${name}","message":"m","errors":[],${key}}`))
+				})
+				test(`on the cause, as ${name}`, () => {
+					const actual = IsoError[method](
+						`{"name":"IsoError","message":"m","cause":{"name":"${name}","message":"c","errors":[],${key}}}`
+					)
+					assertClean(actual.cause)
+				})
+			}
+			test('on an inner error of AggregateError', () => {
+				const actual: any = IsoError[method](
+					`{"name":"AggregateError","message":"m","errors":[{"name":"Error","message":"i",${key}}]}`
+				)
+				assertNoKey(actual.errors[0])
+			})
+			test('in nested plain objects', () => {
+				const actual: any = IsoError[method](`{"name":"IsoError","message":"m","a":{"b":[{${key},"c":1}]}}`)
+				assertNoKey(actual.a.b[0])
+				expect(actual.a.b[0]).toEqual({ c: 1 })
+			})
+		})
+	}
+
+	describe('IsoError.fromSerializable()', () => {
+		for (const name of ['IsoError', 'Error', 'AggregateError']) {
+			test(`on ${name} and its cause`, () => {
+				const json = JSON.parse(
+					`{"name":"${name}","message":"m","errors":[],"other":"abc",${key},"cause":{"name":"Error","message":"c",${key}}}`
+				)
+				const actual: any = IsoError.fromSerializable(json)
+
+				assertClean(actual)
+				expect(actual.other).toBe('abc')
+				if (name !== 'AggregateError') assertClean(actual.cause)
+				// the input is left as it was
+				expect(Object.hasOwn(json, '__proto__')).toBe(true)
+			})
+		}
+	})
+
+	test('IsoError.create()', () => {
+		const actual: any = IsoError.create(JSON.parse(`{"message":"m","code":"x",${key}}`))
+
+		assertClean(actual)
+		expect(actual.code).toBe('x')
+	})
+})
