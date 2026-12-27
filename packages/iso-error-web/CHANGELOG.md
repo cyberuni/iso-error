@@ -1,5 +1,11 @@
 # iso-error-web
 
+## 3.0.2
+
+### Patch Changes
+
+- 0d39dc1: Point the package `homepage` at the new website, https://cyberuni.github.io/iso-error/.
+
 ## 3.0.1
 
 ### Patch Changes

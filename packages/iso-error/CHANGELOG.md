@@ -1,5 +1,12 @@
 # iso-error
 
+## 7.0.2
+
+### Patch Changes
+
+- 0d39dc1: Point the package `homepage` at the new website, https://cyberuni.github.io/iso-error/.
+- 5ab1b4a: Harden how fields are copied onto an error.
+
 ## 7.0.1
 
 ### Patch Changes
