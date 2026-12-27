@@ -1,6 +1,6 @@
 {
 	"name": "iso-error",
-	"version": "7.0.1",
+	"version": "7.0.2",
 	"description": "An isomorphic error library",
 	"homepage": "https://cyberuni.github.io/iso-error/",
 	"bugs": {
